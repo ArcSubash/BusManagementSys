@@ -115,6 +115,7 @@ def _process_detection(image, camera_location):
     except Exception as e:
         return jsonify({"error": f"Failed to initialize AI model: {e}"}), 500
 
+    # Revert to 640 and remove class restriction so we can detect loose plates
     results = model(image, imgsz=640, conf=0.25)
     detections = []
     texts_found = []
@@ -134,12 +135,27 @@ def _process_detection(image, camera_location):
                 texts_found.append(item)
                 detections.append({"text": item["text"], "confidence": float(item["confidence"]), "bbox": [x1, y1, x2, y2]})
 
-    # Always scan the full image as well to ensure we don't miss anything outside YOLO crops
-    res = _extract_all_texts(image)
+    # FAST FALLBACK: If YOLO finds no vehicles, scan the center of the image at 50% scale
+    # This prevents EasyOCR from scanning noisy backgrounds (like shirts/curtains) which takes 20 seconds!
+    # FAST FALLBACK: Crop the center 50% of the ORIGINAL high-resolution image
+    # This keeps the image sharp but reduces the OCR processing area by 75%, making it fast!
+    h, w = image.shape[:2]
+    cy1, cy2 = int(h * 0.25), int(h * 0.75)
+    cx1, cx2 = int(w * 0.25), int(w * 0.75)
+    crop_img = image[cy1:cy2, cx1:cx2]
+    
+    res = _extract_all_texts(crop_img)
+    for item in res:
+        # Scale bounding boxes back up to original coordinates
+        new_bbox = []
+        for pt in item["bbox"]:
+            new_bbox.append([pt[0] + cx1, pt[1] + cy1])
+        item["bbox"] = new_bbox
+        
     texts_found.extend(res)
     
-    print(f"[DEBUG] Total texts found by OCR: {texts_found}", flush=True)
-    cv2.imwrite("debug_last_frame.jpg", image)
+    print(f"[DEBUG] Total texts found by OCR (Fast Fallback): {texts_found}", flush=True)
+    # cv2.imwrite("debug_last_frame.jpg", image)
         
     plate_text = None
     plate_confidence = 0.0
@@ -282,14 +298,12 @@ def _camera_worker():
         
     print("[DEBUG] Camera worker thread starting...", flush=True)
     
-    # Try DSHOW first as it is more stable on Windows, set resolution explicitly
-    cam = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-    cam.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    cam.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    # Let OpenCV choose the default backend (usually MSMF on Windows) which might fix the static issue
+    cam = cv2.VideoCapture(0)
     
     if not cam.isOpened():
-        print("[DEBUG] Failed to open camera 0 with DSHOW, falling back...", flush=True)
-        cam = cv2.VideoCapture(0) # fallback to default MSMF
+        print("[DEBUG] Failed to open camera 0 with default backend, falling back to DSHOW...", flush=True)
+        cam = cv2.VideoCapture(0, cv2.CAP_DSHOW)
         
     camera = cam
     print("[DEBUG] Camera opened successfully!", flush=True)
