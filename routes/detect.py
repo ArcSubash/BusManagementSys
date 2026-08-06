@@ -283,8 +283,6 @@ from flask import Response
 import time
 import threading
 
-import threading
-
 camera = None
 current_frame = None
 camera_lock = threading.Lock()
@@ -349,6 +347,14 @@ def generate_frames():
     print("[DEBUG] generate_frames() called by Flask!", flush=True)
     global current_frame
     
+    if cv2 is None or np is None:
+        print("[ERROR] OpenCV or Numpy not available!", flush=True)
+        # Yield a minimal broken image or nothing
+        while True:
+            yield (b'--frame\r\n'
+                   b'Content-Type: text/plain\r\n\r\n' + b'Camera unavailable' + b'\r\n')
+            time.sleep(1)
+            
     # Create a dummy image (black with text) in case camera fails
     dummy = np.zeros((480, 640, 3), dtype=np.uint8)
     cv2.putText(dummy, "Waiting for camera...", (150, 240), cv2.FONT_HERSHEY_SIMPLEX, 1, (255,255,255), 2)
