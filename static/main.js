@@ -42,16 +42,24 @@ async function renderDashboard() {
   document.getElementById("report-recognized").innerText = reports.recognized_count;
   document.getElementById("report-unknown").innerText = reports.unknown_count;
 
+  function getBadgeClass(status) {
+    status = (status || "").toLowerCase();
+    if (status.includes("inside") || status === "entry" || status === "recognized") return "badge-success";
+    if (status.includes("outside") || status === "exit") return "badge-warning";
+    if (status === "unknown") return "badge-neutral";
+    return "badge-info";
+  }
+
   const busesBody = document.querySelector("#busesTable tbody");
   busesBody.innerHTML = "";
   buses.forEach((bus) => {
     const row = document.createElement("tr");
     row.innerHTML = `
-      <td>${bus.bus_number}</td>
+      <td><strong>${bus.bus_number}</strong></td>
       <td>${bus.bus_name}</td>
       <td>${bus.route}</td>
       <td>${bus.driver_name}</td>
-      <td>${bus.current_status}</td>
+      <td><span class="badge-status ${getBadgeClass(bus.current_status)}">${bus.current_status}</span></td>
       <td>${bus.available_seats}/${bus.seat_capacity}</td>
       <td>
         <button class="btn btn-sm btn-outline-light btn-delete" data-id="${bus.id}">Delete</button>
@@ -67,11 +75,11 @@ async function renderDashboard() {
     row.innerHTML = `
       <td>${log.date}</td>
       <td>${log.time}</td>
-      <td>${log.bus_number}</td>
-      <td>${log.movement_type || "Unknown"}</td>
+      <td><strong>${log.bus_number}</strong></td>
+      <td><span class="badge-status ${getBadgeClass(log.movement_type)}">${log.movement_type || "Unknown"}</span></td>
       <td>${log.camera_location}</td>
-      <td>${log.detection_confidence.toFixed(2)}</td>
-      <td>${log.entry_status}</td>
+      <td>${(log.detection_confidence * 100).toFixed(1)}%</td>
+      <td><span class="badge-status ${getBadgeClass(log.entry_status)}">${log.entry_status}</span></td>
     `;
     logsBody.appendChild(row);
   });

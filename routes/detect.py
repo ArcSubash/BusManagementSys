@@ -2,31 +2,25 @@ import base64
 from flask import Blueprint, request, jsonify
 from pathlib import Path
 from database.db import get_db
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 def _get_ist():
     # IST is UTC + 5:30
-    return datetime.utcnow() + timedelta(hours=5, minutes=30)
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=5, minutes=30)
 
 detect_bp = Blueprint("detect", __name__)
 
-# Lazy imports for AI libraries so the Flask app can start without them.
-try:
-    import cv2
-    import numpy as np
-except Exception:  # pragma: no cover - runtime environment dependent
-    cv2 = None
-    np = None
+def _load_optional(name):
+    try:
+        return __import__(name)
+    except Exception:
+        return None
 
-try:
-    import easyocr
-except Exception:
-    easyocr = None
-
-try:
-    from ultralytics import YOLO
-except Exception:
-    YOLO = None
+cv2 = _load_optional("cv2")
+np = _load_optional("numpy")
+easyocr = _load_optional("easyocr")
+ultralytics = _load_optional("ultralytics")
+YOLO = getattr(ultralytics, "YOLO", None) if ultralytics else None
 
 # Model will be initialized on demand if available
 model = None
@@ -37,6 +31,8 @@ model_path = Path(__file__).resolve().parent.parent / "ai_model" / "yolov8n.pt"
 import re
 
 def _extract_all_texts(image):
+    if reader is None:
+        return []
     # Only allow uppercase letters and numbers to reduce OCR noise
     results = reader.readtext(image, allowlist='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
     if not results:
@@ -49,6 +45,8 @@ def _extract_all_texts(image):
 
 
 def _decode_image(image_base64):
+    if np is None or cv2 is None:
+        return None
     original_b64 = image_base64[:100] if len(image_base64) > 100 else image_base64
     print(f"[DEBUG] Raw base64 start: {original_b64}...")
     print(f"[DEBUG] Has comma: {',' in image_base64}")
@@ -155,7 +153,8 @@ def _process_detection(image, camera_location):
     texts_found.extend(res)
     
     print(f"[DEBUG] Total texts found by OCR (Fast Fallback): {texts_found}", flush=True)
-    # cv2.imwrite("debug_last_frame.jpg", image)
+    if cv2 is not None:
+        cv2.imwrite("debug_last_frame.jpg", image)
         
     plate_text = None
     plate_confidence = 0.0
@@ -185,7 +184,7 @@ def _process_detection(image, camera_location):
         
         # 2. Fuzzy match (tolerates OCR mistakes like 'Z' instead of '2')
         if not bus and bus_numbers:
-            matches = difflib.get_close_matches(clean_text, bus_numbers, n=1, cutoff=0.6)
+            matches = difflib.get_close_matches(clean_text, bus_numbers, n=1, cutoff=0.85)
             if matches:
                 matched_num = matches[0]
                 bus = next((b for b in all_buses if b.get("bus_number", "").upper() == matched_num), None)
@@ -233,10 +232,9 @@ def _process_detection(image, camera_location):
     movement_type = "Unknown"
     skip_logging = False
     if status == "Recognized":
-        # Find last detection for this bus today
-        today = _get_ist().strftime("%Y-%m-%d")
+        # Find last detection for this bus globally (not just today)
         last_detection = db.detections.find_one(
-            {"bus_number": plate_text, "date": today, "entry_status": "Recognized"},
+            {"bus_number": plate_text, "entry_status": "Recognized"},
             sort=[("created_at", -1)]
         )
         
@@ -262,7 +260,7 @@ def _process_detection(image, camera_location):
             "date": _get_ist().strftime("%Y-%m-%d"),
             "time": _get_ist().strftime("%H:%M:%S"),
             "camera_location": camera_location,
-            "detection_confidence": float(plate_confidence),
+            "detection_confidence": plate_confidence,
             "entry_status": status,
             "movement_type": movement_type,
             "detected_text": plate_text,
@@ -273,7 +271,7 @@ def _process_detection(image, camera_location):
     return jsonify({
         "bus": bus_info,
         "detected_text": plate_text,
-        "confidence": float(plate_confidence),
+        "confidence": plate_confidence,
         "status": status,
         "movement_type": movement_type,
         "detections": detections,
@@ -354,6 +352,8 @@ def generate_frames():
             yield (b'--frame\r\n'
                    b'Content-Type: text/plain\r\n\r\n' + b'Camera unavailable' + b'\r\n')
             time.sleep(1)
+            
+    assert cv2 is not None and np is not None
             
     # Create a dummy image (black with text) in case camera fails
     dummy = np.zeros((480, 640, 3), dtype=np.uint8)

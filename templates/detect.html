@@ -3,74 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Live Detection</title>
+  <title>Live Detection - BusManager CRM</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/styles.css" />
   <style>
     .camera-warning {
-      background-color: rgba(255, 193, 7, 0.1);
-      border-left: 4px solid #ffc107;
+      background-color: var(--warning-bg);
+      border-left: 4px solid var(--warning);
       padding: 15px;
       margin: 10px 0;
       border-radius: 4px;
+      color: #854d0e;
+    }
+    .video-container {
+        background-color: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
     }
   </style>
 </head>
-<body class="bg-dark text-white">
-  <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-        <h1 class="h3">Live Bus Detection</h1>
-        <p class="text-muted">Capture a frame from your webcam and detect the license plate.</p>
-      </div>
-      <a class="btn btn-secondary" href="/dashboard">Back to Dashboard</a>
+<body style="background-color: var(--bg-main);">
+  <div class="top-header m-0 mb-4 px-4 shadow-sm" style="margin:0 !important; background: white;">
+    <div class="d-flex align-items-center gap-2">
+        <h1 class="page-title"><i class="bi bi-camera-video text-primary"></i> Live Bus Detection</h1>
     </div>
+    <a class="btn btn-outline-light btn-sm" href="/dashboard"><i class="bi bi-arrow-left"></i> Back to Dashboard</a>
+  </div>
 
+  <div class="container-fluid px-4 pb-5">
     <div class="row gy-4">
-      <div class="col-md-7">
-        <div class="dashboard-card p-3">
-          <div class="mb-3 text-center">
-            <h5 class="text-info mb-3">Backend Camera Feed Active</h5>
-            <img id="videoPreview" src="/api/video_feed" class="w-100 rounded" style="background:#000;height:320px;object-fit:cover;" alt="Camera Stream" />
+      <div class="col-lg-7">
+        <div class="dashboard-card p-4 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0 text-primary">Backend Camera Feed</h5>
+            <span class="badge-status badge-success"><i class="bi bi-record-circle"></i> Active</span>
           </div>
-          <div class="d-flex gap-2">
-            <button id="btnStartCamera" class="btn btn-primary" onclick="startDetection()">Start Auto-Detect</button>
-            <button id="btnStopCamera" class="btn btn-outline-light" onclick="stopDetection()" disabled>Stop Auto-Detect</button>
-            <button id="testBtn" class="btn btn-info ms-2" style="display:none;">🧪 Test Detection</button>
+          <div class="video-container mb-4">
+            <img id="videoPreview" src="/api/video_feed" class="w-100" style="height:400px; object-fit:cover;" alt="Camera Stream" />
+          </div>
+          <div class="d-flex gap-2 bg-light p-3 rounded border">
+            <button id="btnStartCamera" class="btn btn-primary" onclick="startDetection()"><i class="bi bi-play-fill"></i> Start Auto-Detect</button>
+            <button id="btnStopCamera" class="btn btn-outline-light" onclick="stopDetection()" disabled><i class="bi bi-stop-fill"></i> Stop Auto-Detect</button>
+            <button id="testBtn" class="btn btn-info ms-auto" style="display:none;">🧪 Test Detection</button>
           </div>
         </div>
       </div>
 
-      <div class="col-md-5">
-        <div class="dashboard-card p-4">
-          <h4>Detection Result</h4>
-          <div class="mt-3" id="detectionResult">
-            <p class="text-muted">No detection performed yet.</p>
+      <div class="col-lg-5">
+        <div class="dashboard-card p-4 h-100 d-flex flex-column">
+          <h4 class="fw-bold mb-4 border-bottom pb-3">Detection Result</h4>
+          <div class="flex-grow-1" id="detectionResult">
+            <div class="d-flex flex-column align-items-center justify-content-center h-100 text-muted">
+                <i class="bi bi-upc-scan" style="font-size: 3rem; opacity: 0.2;"></i>
+                <p class="mt-3">No detection performed yet.</p>
+                <p class="small text-center px-4">Click "Start Auto-Detect" to begin scanning the camera feed for license plates.</p>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Help section -->
-    <div class="row gy-4 mt-4">
+    <div class="row gy-4 mt-2">
       <div class="col-12">
-        <div class="dashboard-card p-4">
-          <h5 class="mb-3">❓ Troubleshooting</h5>
-          <div id="helpContent" class="text-light">
-            <p><strong>Seeing a black screen?</strong></p>
-            <ul>
-              <li>✓ <strong>No camera detected:</strong> Connect a USB webcam or camera to your computer</li>
-              <li>✓ <strong>Camera permission denied:</strong> Allow camera access in your browser settings</li>
-              <li>✓ <strong>Browser blocked camera:</strong> Check browser permissions (address bar icon)</li>
-              <li>✓ <strong>Want to test without camera:</strong> Click "🧪 Test Detection" button to test the detection API</li>
-            </ul>
-            <p><strong>What's working:</strong></p>
-            <ul>
-              <li>✅ Dashboard and bus management system</li>
-              <li>✅ License plate detection API (backend)</li>
-              <li>✅ Test mode for API validation</li>
-              <li>⏳ Live webcam feed (requires camera + permissions)</li>
-            </ul>
+        <div class="dashboard-card p-4 bg-white border-0 shadow-sm">
+          <h5 class="mb-3 fw-bold"><i class="bi bi-question-circle text-info"></i> Troubleshooting</h5>
+          <div id="helpContent" class="text-secondary row">
+            <div class="col-md-6">
+                <p class="fw-bold text-dark">Seeing a black screen?</p>
+                <ul class="list-unstyled">
+                <li class="mb-2"><i class="bi bi-check2 text-success"></i> <strong>No camera detected:</strong> Connect a USB webcam or camera to your computer</li>
+                <li class="mb-2"><i class="bi bi-check2 text-success"></i> <strong>Camera permission denied:</strong> Allow camera access in your browser settings</li>
+                <li class="mb-2"><i class="bi bi-check2 text-success"></i> <strong>Browser blocked camera:</strong> Check browser permissions (address bar icon)</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <p class="fw-bold text-dark">System Status:</p>
+                <ul class="list-unstyled">
+                <li class="mb-2"><i class="bi bi-check-circle-fill text-success"></i> Dashboard and bus management system</li>
+                <li class="mb-2"><i class="bi bi-check-circle-fill text-success"></i> License plate detection API (backend)</li>
+                <li class="mb-2"><i class="bi bi-hourglass-split text-warning"></i> Live webcam feed (requires camera + permissions)</li>
+                </ul>
+            </div>
           </div>
         </div>
       </div>
@@ -79,10 +95,19 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    console.log("Inline detect script loaded! v5");
+    console.log("Inline detect script loaded! v6");
 
     let detectionInterval = null;
+    let detectionTimeout = null;
     let isDetecting = false;
+
+    function getBadgeClass(status) {
+        status = (status || "").toLowerCase();
+        if (status.includes("inside") || status === "entry" || status === "recognized") return "badge-success";
+        if (status.includes("outside") || status === "exit") return "badge-warning";
+        if (status === "unknown") return "badge-neutral";
+        return "badge-info";
+    }
 
     function startDetection() {
         console.log("startDetection clicked!");
@@ -92,10 +117,16 @@
         
         if (stopBtn) stopBtn.disabled = false;
         if (startBtn) startBtn.disabled = true;
-        if (resultContainer) resultContainer.innerHTML = '<p class="text-muted">Backend detection active. Auto-detecting every 3 seconds...</p>';
+        if (resultContainer && !resultContainer.innerHTML.includes("Plate Detected")) {
+            resultContainer.innerHTML = '<div class="alert alert-info border-0"><i class="bi bi-arrow-repeat spin"></i> Backend detection active. Auto-detecting every 3 seconds...</div>';
+        }
+        
+        if (detectionInterval) clearInterval(detectionInterval);
+        if (detectionTimeout) clearTimeout(detectionTimeout);
         
         // Start auto-detection loop
         detectionInterval = setInterval(captureAndDetect, 3000);
+        captureAndDetect(); // Trigger immediately
         console.log("Detection interval started");
     }
 
@@ -109,16 +140,22 @@
             clearInterval(detectionInterval);
             detectionInterval = null;
         }
+        if (detectionTimeout) {
+            clearTimeout(detectionTimeout);
+            detectionTimeout = null;
+        }
         if (stopBtn) stopBtn.disabled = true;
         if (startBtn) startBtn.disabled = false;
-        if (resultContainer) resultContainer.innerHTML = '<p class="text-muted">Detection stopped.</p>';
+        if (resultContainer) resultContainer.innerHTML = '<div class="alert alert-secondary border-0"><i class="bi bi-pause-circle"></i> Detection stopped.</div>';
     }
 
     async function captureAndDetect() {
         if (isDetecting) return;
         isDetecting = true;
         const resultContainer = document.getElementById("detectionResult");
-        if (resultContainer) resultContainer.innerHTML = '<p class="text-info">Scanning for plates...</p>';
+        if (resultContainer && !resultContainer.innerHTML.includes("Plate Detected")) {
+            resultContainer.innerHTML = '<div class="alert alert-info border-0"><i class="bi bi-search"></i> Scanning for plates...</div>';
+        }
 
         try {
             console.log("Fetching /api/detect_backend");
@@ -131,27 +168,48 @@
 
             if (response.ok) {
                 const busHTML = data.bus ? `
-                    <hr />
-                    <p><strong>Bus Name:</strong> ${data.bus.bus_name}</p>
-                    <p><strong>Route:</strong> ${data.bus.route}</p>
-                    <p><strong>Driver:</strong> ${data.bus.driver_name} (${data.bus.driver_phone})</p>
-                    <p><strong>Conductor:</strong> ${data.bus.conductor_name}</p>
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="row g-2">
+                            <div class="col-6"><small class="text-muted d-block">Bus Name</small><strong>${data.bus.bus_name}</strong></div>
+                            <div class="col-6"><small class="text-muted d-block">Route</small><strong>${data.bus.route}</strong></div>
+                            <div class="col-6 mt-3"><small class="text-muted d-block">Driver</small><strong>${data.bus.driver_name}</strong><br><small>${data.bus.driver_phone}</small></div>
+                            <div class="col-6 mt-3"><small class="text-muted d-block">Conductor</small><strong>${data.bus.conductor_name}</strong></div>
+                        </div>
+                    </div>
                 ` : '';
 
                 resultContainer.innerHTML = `
-                    <h5 class="text-success mb-3"><i class="bi bi-check-circle-fill"></i> Plate Detected!</h5>
-                    <p><strong>Status:</strong> ${data.status}</p>
-                    <p><strong>Movement:</strong> ${data.movement_type}</p>
-                    <p><strong>Detected Text:</strong> ${data.detected_text} <small class="text-muted">(${(data.confidence * 100).toFixed(1)}%)</small></p>
+                    <div class="alert alert-success border-0 mb-4 fw-bold"><i class="bi bi-check-circle-fill"></i> Plate Detected!</div>
+                    
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <small class="text-muted d-block mb-1">Status</small>
+                            <span class="badge-status ${getBadgeClass(data.status)}">${data.status}</span>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted d-block mb-1">Movement</small>
+                            <span class="badge-status ${getBadgeClass(data.movement_type)}">${data.movement_type}</span>
+                        </div>
+                        <div class="col-12 mt-3">
+                            <small class="text-muted d-block mb-1">Detected License Plate</small>
+                            <div class="d-flex align-items-center gap-2">
+                                <h3 class="mb-0 fw-bold">${data.detected_text}</h3>
+                                <span class="text-muted small">(${(data.confidence * 100).toFixed(1)}% match)</span>
+                            </div>
+                        </div>
+                    </div>
                     ${busHTML}
-                    <div class="mt-3 p-2 bg-warning bg-opacity-25 rounded border border-warning text-warning">
-                        <small>Paused for 8 seconds to allow reading...</small>
+                    
+                    <div class="mt-4 p-3 bg-light rounded border text-center text-secondary small">
+                        <i class="bi bi-pause-fill"></i> Paused for 8 seconds to allow reading...
                     </div>
                 `;
                 
                 // Pause detection for 8 seconds so the user can read the result!
-                clearInterval(detectionInterval);
-                setTimeout(() => {
+                if (detectionInterval) clearInterval(detectionInterval);
+                if (detectionTimeout) clearTimeout(detectionTimeout);
+                
+                detectionTimeout = setTimeout(() => {
                     const startBtn = document.getElementById("btnStartCamera");
                     if (startBtn && startBtn.disabled) {
                         startDetection();
@@ -159,18 +217,17 @@
                 }, 8000);
             } else {
                 if (response.status === 404) {
-                    // Don't completely erase the previous result! Just show a small status update if there isn't a result already.
                     if (resultContainer && !resultContainer.innerHTML.includes("Plate Detected")) {
-                        resultContainer.innerHTML = '<p class="text-muted">No plate detected in current frame.</p>';
+                        resultContainer.innerHTML = '<div class="alert alert-secondary border-0"><i class="bi bi-info-circle"></i> No plate detected in current frame.</div>';
                     }
                 } else {
-                    if (resultContainer) resultContainer.innerHTML = '<p class="text-danger">Detection failed: ' + (data.error || response.statusText) + '</p>';
+                    if (resultContainer) resultContainer.innerHTML = '<div class="alert alert-danger border-0"><i class="bi bi-exclamation-triangle"></i> Detection failed: ' + (data.error || response.statusText) + '</div>';
                 }
                 isDetecting = false;
                 return;
             }
         } catch (error) {
-            if (resultContainer) resultContainer.innerHTML = '<p class="text-danger">Detection error: ' + error.message + '</p>';
+            if (resultContainer) resultContainer.innerHTML = '<div class="alert alert-danger border-0"><i class="bi bi-x-circle"></i> Detection error: ' + error.message + '</div>';
         }
         
         isDetecting = false;
@@ -179,15 +236,6 @@
     // Expose globally for the onclick handlers
     window.startDetection = startDetection;
     window.stopDetection = stopDetection;
-
-    // Automatically start detection when the page loads
-    document.addEventListener("DOMContentLoaded", () => {
-        setTimeout(() => {
-            if (!isDetecting) {
-                startDetection();
-            }
-        }, 1000); // Small delay to let camera initialize
-    });
   </script>
 </body>
 </html>
